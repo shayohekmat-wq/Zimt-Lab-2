@@ -36,6 +36,19 @@ python3 tools/eimer_signer.py sign app-release-unsigned.apk Eimer-Liste-UPDATE.a
 
 Das Werkzeug gibt die APK erst nach Prüfung von Paketkennung, Versionsfolge, APK-Signaturen v2 und v3 sowie Originalzertifikat aus. Den ausgegebenen SHA-256 der signierten APK zusammen mit dem ursprünglichen Build-Commit und CI-Lauf dokumentieren. Geräte- und Datenprüfung gemäß [Release-Checkliste](RELEASE_CHECKLIST.md) durchführen.
 
+### Offline-Signierpaket für das Release-Team
+
+Wenn ein Entwicklungs-Workspace keinen privaten Mount hat, übergibt er den Build an den Arbeitsplatz mit den Originaldateien. Nach einem erfolgreichen Release-Build enthält das bestehende Actions-Artefakt `apksigner-for-private-release` die Datei `Eimer-Signierpaket.zip`. Ihr SHA-256 steht in der Zusammenfassung desselben CI-Laufs. Die ZIP enthält `kandidat.bin`, den unabhängig geprüften Python-Signierer und `SIGNIEREN.txt` mit dem genauen Befehl für diesen Build. Der Build verwendet dafür weder Schlüssel noch Passwörter.
+
+Der autorisierte Entwickler vergleicht die ZIP-Prüfsumme mit dem CI-Lauf oder der privaten Übergabe und entpackt sie auf dem privaten Arbeitsplatz. Vor dem Ausführen prüft er auch den SHA-256 von `eimer_signer.py` gegen den freigegebenen Signierer. Er kann ebenso seine zuvor geprüfte lokale Kopie verwenden. Python, JDK und Android SDK Build Tools genügen dort für die Offline-Signatur. `EIMER_LIBRARY_DIR` oder eine einmalige Registrierung verbindet den Arbeitsplatz über mehrere Builds hinweg mit denselben Originaldateien. Der vorherige Versionscode kommt aus der Verteilungshistorie. [Freigegebener Signierer, SHA-256 `8826080982160308330a7b2c6a303bceee39cd58e98e121e37472832130e1d12`](https://github.com/shayohekmat-wq/Zimt-Lab-2/blob/15f5dedaf0afca63160f935bdb7d07db89d4a13b/tools/eimer_signer.py)
+
+Auch für einen bereits bestätigten CI-Kandidaten lässt sich das Paket ohne neuen App-Build erstellen. APK-Hash, Quell-Commit und CI-Lauf aus dem zugehörigen Buildnachweis übernehmen. Der Packer prüft den Hash, den im APK eingebetteten Commit und das Android-Manifest.
+
+```sh
+python3 -B tools/pack_eimer_release.py app-release-unsigned.apk Eimer-Signierpaket.zip \
+  --commit "$CI_COMMIT" --ci-run "$CI_RUN_ID" --sha256 "$CI_APK_SHA256"
+```
+
 ## Privater Fundort des Originalschlüssels
 
 Der dokumentierte Fundort ist die **private ChatGPT-Dateibibliothek des Projektinhabers**. Der Projektinhaber hat dort die Originaldateien `Eimer-Liste-Update-Schluessel.p12` und `Eimer-Liste-Update-Passwort.txt` erneut gefunden. Einen stabilen Datei-Link oder eine Datei-ID nennt der damalige Bericht nicht. [Signiernachweis zu Build 38](https://github.com/shayohekmat-wq/Zimt-Lab-2/blob/5a92737946d451c895cd91b3ad42ba68a8520f3f/docs/BUILD_PLAN.md#L455)
